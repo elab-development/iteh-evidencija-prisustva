@@ -1,21 +1,12 @@
 import "dotenv/config";
 import { defineConfig } from "drizzle-kit";
+import { getDatabaseCredentials } from "./db/config";
 
-const { POSTGRES_DB, POSTGRES_USER, POSTGRES_PASSWORD, POSTGRES_PORT } = process.env;
+const dbCredentials = getDatabaseCredentials();
 
 export default defineConfig({
   dialect: "postgresql",
   schema: "./db/schema.ts",
   out: "./drizzle",
-  ...(POSTGRES_DB && POSTGRES_USER && POSTGRES_PASSWORD
-    ? {
-        dbCredentials: {
-          host: "127.0.0.1",
-          port: Number(POSTGRES_PORT || "5433"),
-          database: POSTGRES_DB,
-          user: POSTGRES_USER,
-          password: POSTGRES_PASSWORD,
-        },
-      }
-    : {}),
+  ...(dbCredentials ? { dbCredentials } : {}),
 });

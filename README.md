@@ -1,22 +1,18 @@
 # Evidencija prisustva
 
 Početni Next.js projekat sa Reactom, TypeScriptom i Tailwind CSS-om.
-Označavanje prisustva koristi probne podatke i lokalno stanje komponente.
-Osvežavanje stranice briše izmene.
+Početna stranica učitava zaposlene i njihova odeljenja iz PostgreSQL baze preko
+rute `GET /api/employees`. Oznake prisustva čuvaju se u memoriji stranice
+i resetuju se pri osvežavanju.
 
 ## Lokalno pokretanje u Ubuntu WSL-u
 
-Koristite Node.js 22 i npm sa pristupom npm registru.
+Koristite Node.js 22 i npm sa pristupom npm registru. Posle instalacije
+zavisnosti podesite lokalnu PostgreSQL bazu prema uputstvu ispod.
 
 ```bash
 npm install
-npm run typecheck
-npm run build
-npm run dev
 ```
-
-Otvorite http://localhost:3000 i označite prisustvo jednog zaposlenog.
-Brojač treba da prikaže „Prisutno 1 od 3“. Uklanjanjem oznake vraća se na nulu.
 
 ## Lokalna PostgreSQL baza
 
@@ -28,6 +24,7 @@ cp -n .env.example .env
 nano .env
 docker compose up -d --wait db
 npm run db:migrate
+npm run db:seed
 docker compose ps db
 docker compose exec db psql -U evidencija -d evidencija_prisustva -c '\dt public.*'
 ```
@@ -41,7 +38,18 @@ Promenljive `POSTGRES_*` služe za početno podešavanje praznog volumena.
 Početna migracija kreira tabele za korisnike, uloge, odeljenja, aktivnosti,
 termine u rasporedu i prisustvo. Svaki termin pripada zaposlenom i aktivnosti.
 Za termin se može evidentirati jedan status prisustva.
-Početna stranica i dalje koristi probne podatke u memoriji.
+Skripta `db:seed` dodaje tri testna zaposlena, odeljenja i aktivnosti.
+Možete je pokrenuti ponovo. Postojeći redovi sa istim jedinstvenim ključevima
+ostaju sačuvani.
+
+```bash
+npm run build
+npm run dev
+```
+
+Na http://localhost:3000 označite prisustvo jednog zaposlenog. Sa početnim
+testnim podacima brojač prikazuje „Prisutno 1 od 3“. JSON listu možete proveriti
+na http://localhost:3000/api/employees.
 
 Posle izmene `db/schema.ts`, napravite migraciju komandom
 `npm run db:generate -- --name opis_izmene`, proverite je komandom
