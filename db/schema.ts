@@ -45,6 +45,9 @@ export const scheduleEntries = pgTable("schedule_entries", {
 }, (table) => [
   check("schedule_entries_valid_period", sql`${table.endsAt} > ${table.startsAt}`),
   index("schedule_entries_user_start_idx").on(table.userId, table.startsAt),
+  unique("schedule_entries_user_term_unique").on(
+    table.userId, table.activityId, table.startsAt, table.endsAt,
+  ),
 ]);
 
 export const attendanceStatus = pgEnum("attendance_status", [

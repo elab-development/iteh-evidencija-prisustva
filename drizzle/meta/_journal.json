@@ -15,6 +15,13 @@
       "when": 1797279701891,
       "tag": "0001_user_registration",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1797283168043,
+      "tag": "0002_unique_employee_term",
+      "breakpoints": true
     }
   ]
 }

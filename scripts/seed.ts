@@ -78,34 +78,22 @@ async function seed() {
     const activityRows = await tx.select({ id: activities.id, name: activities.name }).from(activities)
       .where(inArray(activities.name, ["Redovan rad", "Obuka", "Sastanak"]));
     const activityIds = new Map(activityRows.map(({ name, id }) => [name, id]));
-    const existingEntries = await tx.select({
-      userId: scheduleEntries.userId,
-      activityId: scheduleEntries.activityId,
-      startsAt: scheduleEntries.startsAt,
-      endsAt: scheduleEntries.endsAt,
-    }).from(scheduleEntries);
-    const existingKeys = new Set(existingEntries.map(({ userId, activityId, startsAt, endsAt }) =>
-      `${userId}:${activityId}:${startsAt.toISOString()}:${endsAt.toISOString()}`
-    ));
-    const entriesToInsert = testSchedule.flatMap(({ email, activity, startsAt, endsAt }) => {
+    const entriesToInsert = testSchedule.map(({ email, activity, startsAt, endsAt }) => {
       const userId = employeeIds.get(email);
       const activityId = activityIds.get(activity);
       if (!userId || !activityId) {
         throw new Error(`Nedostaje zaposleni ili aktivnost za termin: ${email}, ${activity}`);
       }
 
-      const key = `${userId}:${activityId}:${startsAt.toISOString()}:${endsAt.toISOString()}`;
-      if (existingKeys.has(key)) {
-        return [];
-      }
-
-      existingKeys.add(key);
-      return [{ userId, activityId, startsAt, endsAt }];
+      return { userId, activityId, startsAt, endsAt };
     });
 
-    if (entriesToInsert.length > 0) {
-      await tx.insert(scheduleEntries).values(entriesToInsert);
-    }
+    await tx.insert(scheduleEntries).values(entriesToInsert).onConflictDoNothing({
+      target: [
+        scheduleEntries.userId, scheduleEntries.activityId,
+        scheduleEntries.startsAt, scheduleEntries.endsAt,
+      ],
+    });
   });
 }
 

@@ -1,0 +1,1 @@
+ALTER TABLE "schedule_entries" ADD CONSTRAINT "schedule_entries_user_term_unique" UNIQUE("user_id","activity_id","starts_at","ends_at");

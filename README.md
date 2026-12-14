@@ -1,9 +1,8 @@
 # Evidencija prisustva
 
 Početni Next.js projekat sa Reactom, TypeScriptom i Tailwind CSS-om.
-Početna stranica učitava zaposlene i njihova odeljenja iz PostgreSQL baze preko
-rute `GET /api/employees`. Oznake prisustva čuvaju se u memoriji stranice
-i resetuju se pri osvežavanju.
+Početna stranica učitava zaposlene i njihove termine iz PostgreSQL baze.
+Evidentirano prisustvo ostaje sačuvano pri osvežavanju.
 
 ## Lokalno pokretanje u Ubuntu WSL-u
 
@@ -47,9 +46,17 @@ npm run build
 npm run dev
 ```
 
-Na http://localhost:3000 označite prisustvo jednog zaposlenog. Sa početnim
-testnim podacima brojač prikazuje „Prisutno 1 od 3“. JSON listu možete proveriti
-na http://localhost:3000/api/employees.
+Na http://localhost:3000 izaberite termin aktivnosti i kliknite **Prisutan**
+ili **Odsutan** pored zaposlenog. Sačekajte potvrdu čuvanja i osvežite stranicu.
+Izabrani termin i sačuvana oznaka biće ponovo prikazani.
+
+`GET /api/attendance?scheduleEntryId=<uuid>` vraća učesnike termina koji je
+određen aktivnošću, početkom i krajem. `PUT /api/attendance` prima JSON sa
+poljima `scheduleEntryId` (ID rasporeda konkretnog zaposlenog) i `status`
+(`present` ili `absent`) i upisuje ili menja status. JSON greške se vraćaju sa
+statusima 400 za neispravne podatke, 404 za nepoznat termin i 500 za neuspeh baze.
+Ruta za upis je namenjena lokalnom razvoju. Pre javnog izlaganja potrebni su
+autentifikacija i provera dozvola za pristup evidenciji.
 
 Posle izmene `db/schema.ts`, napravite migraciju komandom
 `npm run db:generate -- --name opis_izmene`, proverite je komandom
