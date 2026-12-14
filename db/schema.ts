@@ -25,6 +25,7 @@ export const users = pgTable("users", {
   id: uuid("id").primaryKey().defaultRandom(),
   fullName: text("full_name").notNull(),
   email: text("email").notNull().unique(),
+  passwordHash: text("password_hash"),
   roleId: uuid("role_id").notNull().references(() => roles.id),
   departmentId: uuid("department_id").notNull().references(() => departments.id),
 });

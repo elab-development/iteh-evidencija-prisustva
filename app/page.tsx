@@ -43,6 +43,9 @@ export default function Home() {
       <p className="mt-2 text-slate-600">
         Oznake prisustva se resetuju kada osvežite stranicu.
       </p>
+      <p className="mt-3 text-sm">
+        Potrebno vam je korisničko ime? <a href="/register" className="font-medium text-slate-900 underline">Registrujte se</a>
+      </p>
       <section className="mt-8 overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
         <div className="flex justify-between bg-slate-900 px-5 py-4 text-white">
           <h2 className="font-semibold">Zaposleni</h2>

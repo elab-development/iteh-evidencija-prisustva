@@ -8,6 +8,13 @@
       "when": 1797032651354,
       "tag": "0000_initial_attendance",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1797279701891,
+      "tag": "0001_user_registration",
+      "breakpoints": true
     }
   ]
 }
