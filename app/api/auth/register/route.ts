@@ -1,17 +1,9 @@
-import { randomBytes, scrypt as scryptCallback } from "node:crypto";
-import { promisify } from "node:util";
 import { eq } from "drizzle-orm";
 import { getDatabase } from "../../../../db/client";
 import { departments, roles, users } from "../../../../db/schema";
+import { hashPassword } from "../../../../lib/password";
 
-const scrypt = promisify(scryptCallback);
 const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-
-async function hashPassword(password: string) {
-  const salt = randomBytes(16).toString("hex");
-  const derivedKey = await scrypt(password, salt, 64) as Buffer;
-  return `scrypt:${salt}:${derivedKey.toString("hex")}`;
-}
 
 export async function POST(request: Request) {
   let body: unknown;

@@ -14,7 +14,7 @@ export default function RegisterPage() {
     setSubmitting(true);
     setSubmission(null);
 
-      const formData = new FormData(form);
+    const formData = new FormData(form);
     try {
       const response = await fetch("/api/auth/register", {
         method: "POST",
@@ -73,6 +73,9 @@ export default function RegisterPage() {
             {submitting ? "Registracija u toku…" : "Registruj se"}
           </button>
         </form>
+        <p className="mt-5 text-sm text-slate-600">
+          Već imate nalog? <a href="/login" className="font-medium text-slate-900 underline">Prijavite se</a>
+        </p>
       </section>
     </main>
   );

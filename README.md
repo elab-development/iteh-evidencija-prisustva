@@ -4,10 +4,10 @@ Početni Next.js projekat sa Reactom, TypeScriptom i Tailwind CSS-om.
 Početna stranica učitava zaposlene i njihove termine iz PostgreSQL baze.
 Evidentirano prisustvo ostaje sačuvano pri osvežavanju.
 
-## Lokalno pokretanje u Ubuntu WSL-u
+## Lokalno pokretanje
 
-Koristite Node.js 22 i npm sa pristupom npm registru. Posle instalacije
-zavisnosti podesite lokalnu PostgreSQL bazu prema uputstvu ispod.
+Koristite Node.js 22 i npm. Posle instalacije zavisnosti podesite lokalnu
+PostgreSQL bazu prema uputstvu ispod.
 
 ```bash
 npm install
@@ -21,6 +21,23 @@ primer konfiguracije i postavite lokalnu lozinku u polje `POSTGRES_PASSWORD`.
 ```bash
 cp -n .env.example .env
 nano .env
+```
+
+U lokalnom `.env` fajlu postavite `AUTH_JWT_SECRET` na novi slučajni ključ.
+Možete ga generisati komandom:
+
+```bash
+openssl rand -base64 32
+```
+
+Kopirajte rezultat u `.env`, na primer `AUTH_JWT_SECRET=<generisani-kljuc>`.
+Koristite lokalni `.env` samo na svom računaru i nikada ne šaljite taj ključ
+na GitHub. `.env.example` namerno sadrži prazno polje. Aplikacija odbija da
+potpisuje ili proverava sesije ako tajna nedostaje ili je kraća od 32 bajta.
+
+Nastavite pokretanje baze:
+
+```bash
 docker compose up -d --wait db
 npm run db:migrate
 npm run db:seed
@@ -57,6 +74,23 @@ poljima `scheduleEntryId` (ID rasporeda konkretnog zaposlenog) i `status`
 statusima 400 za neispravne podatke, 404 za nepoznat termin i 500 za neuspeh baze.
 Ruta za upis je namenjena lokalnom razvoju. Pre javnog izlaganja potrebni su
 autentifikacija i provera dozvola za pristup evidenciji.
+
+## Prijava i korisnička sesija
+
+Korisnik može da napravi nalog na `/register`, a zatim da se prijavi na `/login`.
+Prilikom prijave server proverava scrypt hash iz baze i izdaje JWT sa potpisom
+HS256. Token se čuva samo u `HttpOnly` cookie-ju `iteh_session`; JavaScript
+stranice ne može da ga pročita. Cookie koristi `SameSite=Lax`, traje osam sati,
+a `Secure` zastavicu uključuje u produkciji. Odjava briše cookie.
+
+`GET /api/auth/me` vraća ID, ime, email i ulogu trenutnog korisnika, a
+`POST /api/auth/logout` odjavljuje korisnika. Uloga se pri svakom čitanju sesije
+uzima iz baze. Zajednički helper `getAuthenticatedUser()` iz `lib/auth.ts`
+pripremljen je za korišćenje u poslovnim API rutama.
+
+Trenutno autentifikacija utvrđuje identitet, ali poslovne API rute za evidenciju,
+raspored i zaposlene još ne proveravaju sesiju niti dozvole. Zato aplikaciju ne
+izlažite javno kao zaštićen sistem dok se te provere ne dodaju u sledećoj fazi.
 
 Posle izmene `db/schema.ts`, napravite migraciju komandom
 `npm run db:generate -- --name opis_izmene`, proverite je komandom
