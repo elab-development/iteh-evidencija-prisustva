@@ -112,9 +112,49 @@ a `Secure` zastavicu uključuje u produkciji. Odjava briše cookie.
 
 `GET /api/auth/me` vraća ID, ime, email i ulogu trenutnog korisnika, a
 `POST /api/auth/logout` odjavljuje korisnika. Uloga se pri svakom čitanju sesije
-uzima iz baze. Rute za evidenciju prisustva proveravaju sesiju i dozvole na
-serveru, uključujući direktne API zahteve. Ruta za zaposlene nije deo ove zaštite
-i zahteva poseban zadatak pre javnog izlaganja.
+uzima iz baze. Nevažeći, izmenjeni i istekli tokeni ne daju korisničku sesiju.
+API odgovori nikada ne vraćaju hash lozinke niti JWT tajnu.
+
+## Prava pristupa i zaštita API-ja
+
+Prijava potvrđuje identitet: server proverava lozinku i izdaje potpisani JWT u
+`HttpOnly` cookie-ju. Autorizacija zatim proverava ulogu i opseg podataka na
+svakom API zahtevu; sakrivanje dugmeta u korisničkom interfejsu nije kontrola
+pristupa. Registracija i prijava ostaju javne, a registracija uvek kreira nalog
+sa ulogom **zaposleni** i odeljenjem „Nedodeljeno“ bez obzira na poslata polja.
+
+| Uloga | Podaci i dozvole |
+| --- | --- |
+| **Zaposleni** | Vidi sopstvene podatke o zaposlenju, termine i evidenciju; može da menja samo sopstvene oznake prisustva. Ne može da upravlja rasporedom. |
+| **Menadžer** | Vidi zaposlene, termine i evidenciju samo iz svog odeljenja; može da upravlja terminima i oznakama prisustva u tom odeljenju. |
+| **Administrator** | Vidi zaposlene, termine i evidenciju svih odeljenja i može da upravlja terminima i oznakama prisustva. |
+
+Server izvodi ulogu i odeljenje iz baze za trenutno prijavljen nalog. Ne prihvata
+ulogu, korisnički ID ili odeljenje iz zahteva kao dokaz dozvole. Zahtevi bez
+važeće sesije dobijaju HTTP 401, a nedozvoljeni zahtevi HTTP 403 ili 404 kada
+odgovor ne treba da otkrije postojanje resursa. Mutacije rasporeda i prisustva
+proveravaju `Origin` (ili `Referer` ako `Origin` nedostaje) i odbijaju
+cross-site zahteve, kao dodatnu CSRF zaštitu uz `SameSite=Lax` cookie.
+
+Zaštićene poslovne API rute:
+
+- `GET /api/employees` vraća samo zaposlene u opsegu trenutne uloge.
+- `GET /api/schedule` vraća termine u opsegu uloge i izabranog perioda.
+- `GET /api/schedule/options` vraća dozvoljen izbor zaposlenih i aktivnosti;
+  samo menadžer i administrator mogu da menjaju termine.
+- `POST`, `PUT` i `DELETE /api/schedule` menjaju raspored samo menadžeru za
+  njegovo odeljenje ili administratoru za sva odeljenja.
+- `GET /api/attendance` i `GET /api/attendance/records` vraćaju samo evidenciju
+  u opsegu uloge. `PUT` i `DELETE /api/attendance` menjaju samo sopstveni zapis
+  zaposlenog, zapise odeljenja menadžera ili zapise svih zaposlenih
+  administratora.
+- `POST /api/auth/register`, `POST /api/auth/login`, `POST /api/auth/logout` i
+  `GET /api/auth/me` služe registraciji i sesiji. Registracija i prijava su javne;
+  `me` vraća samo trenutno prijavljenog korisnika.
+
+Filteri, ID-jevi i podaci iz tela zahteva ne mogu proširiti opseg dozvoljen
+ulogom. Odgovori poslovnih API-ja vraćaju samo neophodna polja, bez lozinki,
+hash-eva ili tajne za potpisivanje JWT-a.
 
 ## Upravljanje terminima u kalendaru
 

@@ -6,7 +6,7 @@ import { AttendancePanel } from "./attendance-panel";
 type Employee = { id: string; fullName: string; department: string };
 type EmployeeList =
   | { status: "loading" }
-  | { status: "error" }
+  | { status: "error"; message: string }
   | { status: "ready"; employees: Employee[] };
 
 export default function Home() {
@@ -19,16 +19,20 @@ export default function Home() {
       try {
         const response = await fetch("/api/employees", { signal: controller.signal });
         if (!response.ok) {
-          throw new Error("Nije moguće učitati zaposlene.");
+          if (response.status === 401) throw new Error("Za prikaz zaposlenih prijavite se.");
+          const body: unknown = await response.json().catch(() => null);
+          throw new Error(body && typeof body === "object" && "error" in body && typeof body.error === "string"
+            ? body.error
+            : "Nije moguće učitati zaposlene.");
         }
 
         const employees: Employee[] = await response.json();
         if (!controller.signal.aborted) {
           setList({ status: "ready", employees });
         }
-      } catch {
+      } catch (error) {
         if (!controller.signal.aborted) {
-          setList({ status: "error" });
+          setList({ status: "error", message: error instanceof Error ? error.message : "Zaposleni nisu mogli da se učitaju." });
         }
       }
     }
@@ -54,7 +58,7 @@ export default function Home() {
         {list.status === "loading" && <p className="p-5" role="status">Učitavanje zaposlenih…</p>}
         {list.status === "error" && (
           <p className="p-5 text-red-700" role="alert">
-            Zaposleni nisu mogli da se učitaju. Pokušajte da osvežite stranicu.
+            {list.message}{list.message.includes("prijavite se") && <> <a className="font-medium underline" href="/login">Prijava</a></>}
           </p>
         )}
         {list.status === "ready" && list.employees.length === 0 && (

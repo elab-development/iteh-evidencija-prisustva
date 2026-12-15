@@ -4,6 +4,7 @@ import { activities, attendance, departments, scheduleEntries, users } from "../
 import { getAuthenticatedUser } from "../../../lib/auth";
 import { getAttendanceAccess, type AttendanceAccess } from "../../../lib/attendance-permissions";
 import { belgradeDateTimeToUtc } from "../../../lib/schedule-time";
+import { hasSameOrigin } from "../../../lib/csrf";
 
 export const dynamic = "force-dynamic";
 
@@ -54,15 +55,20 @@ function canManageDepartment(access: AttendanceAccess, departmentId: string) {
 }
 
 async function requireEditor() {
-  const currentUser = await getAuthenticatedUser();
-  if (!currentUser) return { response: errorResponse("Za upravljanje rasporedom morate biti prijavljeni.", 401) };
+  try {
+    const currentUser = await getAuthenticatedUser();
+    if (!currentUser) return { response: errorResponse("Za upravljanje rasporedom morate biti prijavljeni.", 401) };
 
-  const access = await getAttendanceAccess(currentUser);
-  if (!access) return { response: errorResponse("Vaša uloga nema pristup rasporedu.", 403) };
-  if (!canManageSchedule(access)) {
-    return { response: errorResponse("Zaposleni mogu da pregledaju, ali ne mogu da menjaju raspored.", 403) };
+    const access = await getAttendanceAccess(currentUser);
+    if (!access) return { response: errorResponse("Vaša uloga nema pristup rasporedu.", 403) };
+    if (!canManageSchedule(access)) {
+      return { response: errorResponse("Zaposleni mogu da pregledaju, ali ne mogu da menjaju raspored.", 403) };
+    }
+    return { access };
+  } catch {
+    console.error("Provera dozvola za raspored nije uspela.");
+    return { response: errorResponse("Nije moguće proveriti dozvole za raspored.", 500) };
   }
-  return { access };
 }
 
 function isUniqueViolation(error: unknown) {
@@ -70,18 +76,18 @@ function isUniqueViolation(error: unknown) {
 }
 
 export async function GET(request: Request) {
-  const searchParams = new URL(request.url).searchParams;
-  const from = parseDate(searchParams.get("from"));
-  const to = parseDate(searchParams.get("to"));
-  if (from === null || to === null || (from && to && from > to)) {
-    return errorResponse("Parametri from i to moraju biti ispravni datumi u formatu YYYY-MM-DD, a from ne sme biti posle to.", 400);
-  }
-
   try {
     const currentUser = await getAuthenticatedUser();
     if (!currentUser) return errorResponse("Za pregled kalendara morate biti prijavljeni.", 401);
     const access = await getAttendanceAccess(currentUser);
     if (!access) return errorResponse("Vaša uloga nema pristup kalendaru.", 403);
+
+    const searchParams = new URL(request.url).searchParams;
+    const from = parseDate(searchParams.get("from"));
+    const to = parseDate(searchParams.get("to"));
+    if (from === null || to === null || (from && to && from > to)) {
+      return errorResponse("Parametri from i to moraju biti ispravni datumi u formatu YYYY-MM-DD, a from ne sme biti posle to.", 400);
+    }
 
     const conditions = [];
     if (access.roleCode === "employee") conditions.push(eq(users.id, access.userId));
@@ -119,6 +125,10 @@ export async function GET(request: Request) {
 }
 
 export async function POST(request: Request) {
+  const editor = await requireEditor();
+  if ("response" in editor) return editor.response;
+  if (!hasSameOrigin(request)) return errorResponse("Zahtev mora poticati sa ove aplikacije.", 403);
+
   const body: unknown = await request.json().catch(() => null);
   if (!body || typeof body !== "object" || Array.isArray(body)) {
     return errorResponse("Pošaljite podatke za zaposlenog, aktivnost, datum i vreme.", 400);
@@ -127,9 +137,6 @@ export async function POST(request: Request) {
   if (!fields) return errorResponse("Proverite zaposlenog, aktivnost, datum i interval vremena.", 400);
 
   try {
-    const editor = await requireEditor();
-    if ("response" in editor) return editor.response;
-
     const result = await getDatabase().transaction(async (tx) => {
       const [employee] = await tx.select({ id: users.id, departmentId: users.departmentId })
         .from(users)
@@ -175,6 +182,10 @@ export async function POST(request: Request) {
 }
 
 export async function PUT(request: Request) {
+  const editor = await requireEditor();
+  if ("response" in editor) return editor.response;
+  if (!hasSameOrigin(request)) return errorResponse("Zahtev mora poticati sa ove aplikacije.", 403);
+
   const body: unknown = await request.json().catch(() => null);
   if (!body || typeof body !== "object" || Array.isArray(body)) {
     return errorResponse("Pošaljite ID termina i podatke za izmenu.", 400);
@@ -187,9 +198,6 @@ export async function PUT(request: Request) {
   if (!fields) return errorResponse("Proverite zaposlenog, aktivnost, datum i interval vremena.", 400);
 
   try {
-    const editor = await requireEditor();
-    if ("response" in editor) return editor.response;
-
     const result = await getDatabase().transaction(async (tx) => {
       const [existing] = await tx.select({
         id: scheduleEntries.id,
@@ -259,6 +267,10 @@ export async function PUT(request: Request) {
 }
 
 export async function DELETE(request: Request) {
+  const editor = await requireEditor();
+  if ("response" in editor) return editor.response;
+  if (!hasSameOrigin(request)) return errorResponse("Zahtev mora poticati sa ove aplikacije.", 403);
+
   const body: unknown = await request.json().catch(() => null);
   if (!body || typeof body !== "object" || Array.isArray(body) ||
       !("id" in body) || typeof body.id !== "string" || !uuidPattern.test(body.id)) {
@@ -267,9 +279,6 @@ export async function DELETE(request: Request) {
   const entryId = body.id;
 
   try {
-    const editor = await requireEditor();
-    if ("response" in editor) return editor.response;
-
     const result = await getDatabase().transaction(async (tx) => {
       const [existing] = await tx.select({
         id: scheduleEntries.id,

@@ -4,6 +4,7 @@ import { getDatabase } from "../../../db/client";
 import { attendance, departments, scheduleEntries, users } from "../../../db/schema";
 import { getAuthenticatedUser } from "../../../lib/auth";
 import { canAccessAttendanceEmployee, getAttendanceAccess } from "../../../lib/attendance-permissions";
+import { hasSameOrigin } from "../../../lib/csrf";
 
 export const dynamic = "force-dynamic";
 
@@ -15,16 +16,16 @@ function errorResponse(error: string, status: number) {
 }
 
 export async function GET(request: Request) {
-  const entryId = new URL(request.url).searchParams.get("scheduleEntryId");
-  if (!entryId || !uuid.test(entryId)) {
-    return errorResponse("Potreban je ispravan ID termina.", 400);
-  }
-
   try {
     const currentUser = await getAuthenticatedUser();
     if (!currentUser) return errorResponse("Za pregled evidencije morate biti prijavljeni.", 401);
     const access = await getAttendanceAccess(currentUser);
     if (!access) return errorResponse("Vaša uloga nema pristup evidenciji prisustva.", 403);
+
+    const entryId = new URL(request.url).searchParams.get("scheduleEntryId");
+    if (!entryId || !uuid.test(entryId)) {
+      return errorResponse("Potreban je ispravan ID termina.", 400);
+    }
 
     const database = getDatabase();
     const [selectedEntry] = await database.select({ id: users.id, departmentId: users.departmentId })
@@ -73,22 +74,23 @@ export async function GET(request: Request) {
 }
 
 export async function PUT(request: Request) {
-  const body: unknown = await request.json().catch(() => null);
-  if (!body || typeof body !== "object" || !("scheduleEntryId" in body) || !("status" in body)) {
-    return errorResponse("Pošaljite JSON sa ID-jem termina zaposlenog i statusom.", 400);
-  }
-
-  const { scheduleEntryId, status } = body;
-  if (typeof scheduleEntryId !== "string" || !uuid.test(scheduleEntryId) ||
-      (status !== "present" && status !== "absent" && status !== "excused")) {
-    return errorResponse("Potreban je ispravan ID i status present, absent ili excused.", 400);
-  }
-
   try {
     const currentUser = await getAuthenticatedUser();
     if (!currentUser) return errorResponse("Za evidentiranje prisustva morate biti prijavljeni.", 401);
     const access = await getAttendanceAccess(currentUser);
     if (!access) return errorResponse("Vaša uloga nema pravo izmene evidencije.", 403);
+    if (!hasSameOrigin(request)) return errorResponse("Zahtev mora poticati sa ove aplikacije.", 403);
+
+    const body: unknown = await request.json().catch(() => null);
+    if (!body || typeof body !== "object" || !("scheduleEntryId" in body) || !("status" in body)) {
+      return errorResponse("Pošaljite JSON sa ID-jem termina zaposlenog i statusom.", 400);
+    }
+
+    const { scheduleEntryId, status } = body;
+    if (typeof scheduleEntryId !== "string" || !uuid.test(scheduleEntryId) ||
+        (status !== "present" && status !== "absent" && status !== "excused")) {
+      return errorResponse("Potreban je ispravan ID i status present, absent ili excused.", 400);
+    }
 
     const saved = await getDatabase().transaction(async (tx) => {
       const [entry] = await tx.select({ id: users.id, departmentId: users.departmentId })
@@ -122,18 +124,19 @@ export async function PUT(request: Request) {
 }
 
 export async function DELETE(request: Request) {
-  const body: unknown = await request.json().catch(() => null);
-  if (!body || typeof body !== "object" || !("scheduleEntryId" in body) ||
-      typeof body.scheduleEntryId !== "string" || !uuid.test(body.scheduleEntryId)) {
-    return errorResponse("Pošaljite JSON sa ispravnim ID-jem termina zaposlenog.", 400);
-  }
-  const scheduleEntryId = body.scheduleEntryId;
-
   try {
     const currentUser = await getAuthenticatedUser();
     if (!currentUser) return errorResponse("Za izmenu evidencije morate biti prijavljeni.", 401);
     const access = await getAttendanceAccess(currentUser);
     if (!access) return errorResponse("Vaša uloga nema pravo izmene evidencije.", 403);
+    if (!hasSameOrigin(request)) return errorResponse("Zahtev mora poticati sa ove aplikacije.", 403);
+
+    const body: unknown = await request.json().catch(() => null);
+    if (!body || typeof body !== "object" || !("scheduleEntryId" in body) ||
+        typeof body.scheduleEntryId !== "string" || !uuid.test(body.scheduleEntryId)) {
+      return errorResponse("Pošaljite JSON sa ispravnim ID-jem termina zaposlenog.", 400);
+    }
+    const scheduleEntryId = body.scheduleEntryId;
 
     const result = await getDatabase().transaction(async (tx) => {
       const [entry] = await tx.select({ id: users.id, departmentId: users.departmentId })
