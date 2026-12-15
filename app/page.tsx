@@ -43,6 +43,9 @@ export default function Home() {
       <p className="mt-3 text-sm">
         Potrebno vam je korisničko ime? <a href="/register" className="font-medium text-slate-900 underline">Registrujte se</a>
       </p>
+      <p className="mt-2 text-sm">
+        <a href="/calendar" className="font-medium text-indigo-700 underline underline-offset-4">Otvori nedeljni kalendar aktivnosti</a>
+      </p>
       <AttendancePanel />
       <section className="mt-8 overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
         <div className="flex justify-between bg-slate-900 px-5 py-4 text-white">
