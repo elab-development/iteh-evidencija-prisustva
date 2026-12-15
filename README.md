@@ -113,8 +113,33 @@ a `Secure` zastavicu uključuje u produkciji. Odjava briše cookie.
 `GET /api/auth/me` vraća ID, ime, email i ulogu trenutnog korisnika, a
 `POST /api/auth/logout` odjavljuje korisnika. Uloga se pri svakom čitanju sesije
 uzima iz baze. Rute za evidenciju prisustva proveravaju sesiju i dozvole na
-serveru, uključujući direktne API zahteve. Ostale poslovne rute za zaposlene i
-raspored nisu deo ove zaštite i zahtevaju poseban zadatak pre javnog izlaganja.
+serveru, uključujući direktne API zahteve. Ruta za zaposlene nije deo ove zaštite
+i zahteva poseban zadatak pre javnog izlaganja.
+
+## Upravljanje terminima u kalendaru
+
+Na stranici `/calendar` menadžer može da upravlja terminima zaposlenih iz svog
+odeljenja, a administrator terminima svih zaposlenih. Zaposleni mogu da vide
+samo sopstvene termine. Neprijavljeni korisnici ne mogu da čitaju niti menjaju
+raspored. Ove dozvole proverava server za svaki API zahtev; izbor zaposlenih u
+formi takođe je ograničen na dozvoljeni opseg.
+
+Klikom na blok otvaraju se detalji događaja. Ako isti događaj ima više
+zaposlenih, izmene se primenjuju na izabranog zaposlenog, jer baza čuva poseban
+red termina po zaposlenom. Forma datuma i vremena koristi zonu
+`Europe/Belgrade`; API čuva vreme kao timestamptz u PostgreSQL-u.
+
+API rute za kalendar:
+
+- `GET /api/schedule` vraća termine dostupne ulozi korisnika.
+- `GET /api/schedule/options` vraća dozvoljeni izbor zaposlenih i aktivnosti.
+- `POST /api/schedule` dodaje termin.
+- `PUT /api/schedule` menja termin naveden poljem `id`.
+- `DELETE /api/schedule` briše termin naveden poljem `id`.
+
+Vremenski intervali za istog zaposlenog ne smeju da se preklapaju. API odbija
+promenu ili brisanje termina sa evidentiranim prisustvom, da bi sačuvao vezu i
+istoriju prisustva. Za upravljanje terminima nije potrebna migracija baze.
 
 Posle izmene `db/schema.ts`, napravite migraciju komandom
 `npm run db:generate -- --name opis_izmene`, proverite je komandom
