@@ -1,8 +1,9 @@
 # Evidencija prisustva
 
-Početni Next.js projekat sa Reactom, TypeScriptom i Tailwind CSS-om.
-Početna stranica učitava zaposlene i njihove termine iz PostgreSQL baze.
-Evidentirano prisustvo ostaje sačuvano pri osvežavanju.
+Veb aplikacija za evidenciju prisustva zaposlenih izgrađena uz Next.js,
+React, TypeScript, Tailwind CSS, PostgreSQL i Drizzle ORM. Zaposleni mogu da
+pregledaju svoju evidenciju, a menadžeri i administratori vide podatke u okviru
+svojih dozvola.
 
 ## Lokalno pokretanje
 
@@ -63,17 +64,43 @@ npm run build
 npm run dev
 ```
 
-Na http://localhost:3000 izaberite termin aktivnosti i kliknite **Prisutan**
-ili **Odsutan** pored zaposlenog. Sačekajte potvrdu čuvanja i osvežite stranicu.
-Izabrani termin i sačuvana oznaka biće ponovo prikazani.
+Na http://localhost:3000 prijavite se postojećim nalogom. Stranica
+[/attendance](http://localhost:3000/attendance) prikazuje evidenciju dostupnu
+ulozi prijavljenog korisnika, a [/calendar](http://localhost:3000/calendar)
+prikazuje nedeljni raspored aktivnosti. Vremena se prikazuju u zoni
+`Europe/Belgrade`.
 
-`GET /api/attendance?scheduleEntryId=<uuid>` vraća učesnike termina koji je
-određen aktivnošću, početkom i krajem. `PUT /api/attendance` prima JSON sa
-poljima `scheduleEntryId` (ID rasporeda konkretnog zaposlenog) i `status`
-(`present` ili `absent`) i upisuje ili menja status. JSON greške se vraćaju sa
-statusima 400 za neispravne podatke, 404 za nepoznat termin i 500 za neuspeh baze.
-Ruta za upis je namenjena lokalnom razvoju. Pre javnog izlaganja potrebni su
-autentifikacija i provera dozvola za pristup evidenciji.
+## Pregled i izmena evidencije
+
+Stranica `/attendance` šalje filtere imena, odeljenja, aktivnosti, datuma i
+statusa endpointu `GET /api/attendance/records`. Filteri mogu da se kombinuju.
+API obrađuje datumske granice u vremenskoj zoni `Europe/Belgrade` i vraća samo
+redove koje prijavljeni korisnik sme da vidi. Odgovor sadrži ime, odeljenje,
+aktivnost, termin i status; ne sadrži email, hash lozinke ni druge poverljive
+podatke.
+
+Uloge imaju sledeća prava nad evidencijom:
+
+- **Zaposleni** vidi samo svoje raspoređene termine i može da menja svoje oznake.
+- **Menadžer** vidi i menja zapise zaposlenih iz svog odeljenja.
+- **Administrator** vidi i menja kompletnu evidenciju.
+
+`GET /api/attendance?scheduleEntryId=<uuid>` vraća dozvoljene učesnike
+izabranog termina. `PUT /api/attendance` prima `scheduleEntryId` i status
+`present`, `absent` ili `excused`. `DELETE /api/attendance` uklanja oznaku i
+vraća zapis u stanje „Nije evidentirano“. Upis koristi jedinstveno ograničenje
+baze i upsert, pa ne može napraviti duplu oznaku za isti termin.
+
+Neprijavljeni zahtevi dobijaju HTTP 401, a korisnici bez odgovarajuće dozvole
+HTTP 403. Neispravni filteri ili zahtevi vraćaju HTTP 400, nepostojeći termini
+HTTP 404, a greške baze HTTP 500; svi odgovori grešaka su JSON.
+
+Za proveru stranice potreban je lokalni PostgreSQL sa migracijama i rasporedom
+iz postojeće `db:seed` skripte. Prijavljeni testni nalozi moraju imati ulogu u
+bazi; registracija novih naloga ih po pravilu kreira kao zaposlene u odeljenju
+„Nedodeljeno“. Za proveru menadžera ili administratora lokalno dodeli postojeću
+ulogu i odeljenje nalogu u svojoj bazi. Nemoj dodavati lozinke ni JWT ključeve
+u repozitorijum.
 
 ## Prijava i korisnička sesija
 
@@ -85,12 +112,9 @@ a `Secure` zastavicu uključuje u produkciji. Odjava briše cookie.
 
 `GET /api/auth/me` vraća ID, ime, email i ulogu trenutnog korisnika, a
 `POST /api/auth/logout` odjavljuje korisnika. Uloga se pri svakom čitanju sesije
-uzima iz baze. Zajednički helper `getAuthenticatedUser()` iz `lib/auth.ts`
-pripremljen je za korišćenje u poslovnim API rutama.
-
-Trenutno autentifikacija utvrđuje identitet, ali poslovne API rute za evidenciju,
-raspored i zaposlene još ne proveravaju sesiju niti dozvole. Zato aplikaciju ne
-izlažite javno kao zaštićen sistem dok se te provere ne dodaju u sledećoj fazi.
+uzima iz baze. Rute za evidenciju prisustva proveravaju sesiju i dozvole na
+serveru, uključujući direktne API zahteve. Ostale poslovne rute za zaposlene i
+raspored nisu deo ove zaštite i zahtevaju poseban zadatak pre javnog izlaganja.
 
 Posle izmene `db/schema.ts`, napravite migraciju komandom
 `npm run db:generate -- --name opis_izmene`, proverite je komandom

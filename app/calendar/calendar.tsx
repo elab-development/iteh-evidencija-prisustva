@@ -9,7 +9,6 @@ type ScheduleEntry = {
   employee: string;
   department: string;
   activity: string;
-  attendanceStatus: "present" | "absent" | "excused" | null;
 };
 
 type ActivityBlock = {
@@ -17,7 +16,7 @@ type ActivityBlock = {
   activity: string;
   startsAt: Date;
   endsAt: Date;
-  employees: { name: string; department: string; attendanceStatus: ScheduleEntry["attendanceStatus"] }[];
+  employees: { name: string; department: string }[];
 };
 
 type ActivityLane = { activity: ActivityBlock; lane: number; laneCount: number };
@@ -95,14 +94,14 @@ function groupActivities(entries: ScheduleEntry[]): ActivityBlock[] {
     const key = `${entry.activity}|${entry.startsAt}|${entry.endsAt}`;
     const group = groups.get(key);
     if (group) {
-      group.employees.push({ name: entry.employee, department: entry.department, attendanceStatus: entry.attendanceStatus });
+      group.employees.push({ name: entry.employee, department: entry.department });
     } else {
       groups.set(key, {
         key,
         activity: entry.activity,
         startsAt: new Date(entry.startsAt),
         endsAt: new Date(entry.endsAt),
-        employees: [{ name: entry.employee, department: entry.department, attendanceStatus: entry.attendanceStatus }],
+        employees: [{ name: entry.employee, department: entry.department }],
       });
     }
   }
@@ -288,7 +287,6 @@ export function Calendar() {
               {selected.employees.map((employee) => (
                 <li key={`${employee.name}-${employee.department}`} className="flex items-center justify-between gap-4 py-3">
                   <span>{employee.name}<span className="block text-sm text-slate-500">{employee.department}</span></span>
-                  <span className="text-xs text-slate-500">{employee.attendanceStatus === "present" ? "Prisutan" : employee.attendanceStatus === "absent" ? "Odsutan" : employee.attendanceStatus === "excused" ? "Opravdano" : "Bez oznake"}</span>
                 </li>
               ))}
             </ul>

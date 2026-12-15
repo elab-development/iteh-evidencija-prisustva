@@ -2,7 +2,6 @@ import { and, asc, eq, gte, lt } from "drizzle-orm";
 import { getDatabase } from "../../../db/client";
 import {
   activities,
-  attendance,
   departments,
   scheduleEntries,
   users,
@@ -55,13 +54,11 @@ export async function GET(request: Request) {
         employee: users.fullName,
         department: departments.name,
         activity: activities.name,
-        attendanceStatus: attendance.status,
       })
       .from(scheduleEntries)
       .innerJoin(users, eq(scheduleEntries.userId, users.id))
       .innerJoin(departments, eq(users.departmentId, departments.id))
       .innerJoin(activities, eq(scheduleEntries.activityId, activities.id))
-      .leftJoin(attendance, eq(attendance.scheduleEntryId, scheduleEntries.id))
       .orderBy(asc(scheduleEntries.startsAt), asc(scheduleEntries.id));
 
     const entries = conditions.length
