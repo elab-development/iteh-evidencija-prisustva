@@ -49,6 +49,7 @@ export function AuthStatus() {
       }
       setUser(null);
       setState("anonymous");
+      if (window.location.pathname === "/admin") window.location.assign("/");
     } catch {
       setError("Odjava trenutno nije uspela. Pokušajte ponovo.");
     } finally {
@@ -67,6 +68,9 @@ export function AuthStatus() {
       )}
       {state === "authenticated" && user && (
         <>
+          {user.role.code === "administrator" && (
+            <a className="font-medium text-slate-700 underline underline-offset-4" href="/admin">Administracija</a>
+          )}
           <span aria-live="polite" className="text-right">
             <span className="block font-medium">{user.fullName}</span>
             <span className="block text-xs text-slate-600">{user.role.name}</span>

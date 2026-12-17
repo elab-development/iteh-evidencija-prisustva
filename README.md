@@ -1,5 +1,30 @@
 # Evidencija prisustva
 
+## Administratorski panel
+
+Posle prijave administratoru je u zaglavlju dostupan link **Administracija**.
+Na stranici `/admin` mogu se pregledati zaposleni i statistika, dodati i
+urediti odeljenja i aktivnosti i promeniti odeljenje zaposlenog. Izmene se
+čuvaju u PostgreSQL-u, uz postojeće veze termina i evidencije prisustva.
+Administratorski panel nema operacije brisanja.
+
+Za ručnu proveru isključivo u lokalnoj razvojnoj bazi, posle migracija pokreni
+`npm run db:local-admin` direktno u Ubuntu terminalu. Skripta kreira novi
+nalog sa jedinstvenom adresom na domenu `example.invalid` i prikaže slučajno
+generisanu lozinku samo u tvom terminalu. PostgreSQL čuva scrypt hash. Prijavi
+se na http://localhost:3000/login, otvori **Administracija** i probaj izmene.
+Posle osvežavanja proveri da su sačuvane. Zatim se odjavi i probaj direktan
+pristup `/admin` kao zaposleni i kao menadžer. Link i panel su dostupni
+samo administratoru. Nemoj deliti generisanu lozinku niti kopirati izlaz
+skripte u repozitorijum.
+
+`GET /api/admin` vraća pregled i statistiku.
+`POST /api/admin/departments` i `POST /api/admin/activities` dodaju zapise.
+`PATCH /api/admin/departments/:id` i `PATCH /api/admin/activities/:id` ih
+uređuju. `PATCH /api/admin/employees/:id` prima `departmentId`.
+Server za svaki zahtev proverava JWT sesiju i trenutnu ulogu iz baze. Za
+izmene proverava i poreklo zahteva preko postojeće CSRF provere.
+
 Veb aplikacija za evidenciju prisustva zaposlenih izgrađena uz Next.js,
 React, TypeScript, Tailwind CSS, PostgreSQL i Drizzle ORM. Zaposleni mogu da
 pregledaju svoju evidenciju, a menadžeri i administratori vide podatke u okviru

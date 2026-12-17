@@ -10,7 +10,8 @@
     "db:generate": "drizzle-kit generate",
     "db:migrate": "drizzle-kit migrate",
     "db:check": "drizzle-kit check",
-    "db:seed": "tsx scripts/seed.ts"
+    "db:seed": "tsx scripts/seed.ts",
+    "db:local-admin": "tsx scripts/create-local-admin.ts"
   },
   "dependencies": {
     "drizzle-orm": "^0.45.4",
