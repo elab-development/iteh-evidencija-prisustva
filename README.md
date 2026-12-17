@@ -197,6 +197,7 @@ red termina po zaposlenom. Forma datuma i vremena koristi zonu
 API rute za kalendar:
 
 - `GET /api/schedule` vraća termine dostupne ulozi korisnika.
+- `GET /api/schedule/export` preuzima ICS fajl sa svim terminima dostupnim ulozi korisnika.
 - `GET /api/schedule/options` vraća dozvoljeni izbor zaposlenih i aktivnosti.
 - `POST /api/schedule` dodaje termin.
 - `PUT /api/schedule` menja termin naveden poljem `id`.
@@ -205,6 +206,20 @@ API rute za kalendar:
 Vremenski intervali za istog zaposlenog ne smeju da se preklapaju. API odbija
 promenu ili brisanje termina sa evidentiranim prisustvom, da bi sačuvao vezu i
 istoriju prisustva. Za upravljanje terminima nije potrebna migracija baze.
+
+`GET /api/schedule/export` preuzima dozvoljene termine kao iCalendar `.ics`
+fajl. Svaki događaj koristi ID termina kao stabilan UID, opis aktivnosti i UTC
+vremena (`Z` format); kalendar nosi oznaku vremenske zone `Europe/Belgrade`.
+Ako korisnik nema dozvoljene termine, dobija validan prazan kalendar. API ne
+prima identifikator zaposlenog, pa parametri zahteva ne mogu proširiti dozvoljeni
+opseg izvoza.
+
+Dugme **Izvezi kalendar** preuzima `.ics` fajl za sve termine koje korisnik sme
+da vidi: zaposleni svoje, menadžer termine svog odeljenja, a administrator sve
+termine. Izvoz koristi podatke iz PostgreSQL-a, stabilan UID za svaki termin i
+UTC datume sa vremenskom oznakom `Europe/Belgrade`, pa uvezeni događaji zadržavaju
+tačan trenutak i pravilno se prikazuju u vremenskoj zoni kalendarskog klijenta.
+Kada nema dozvoljenih termina, preuzima se prazan, ali ispravan ICS kalendar.
 
 Posle izmene `db/schema.ts`, napravite migraciju komandom
 `npm run db:generate -- --name opis_izmene`, proverite je komandom

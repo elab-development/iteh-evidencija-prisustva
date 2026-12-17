@@ -203,6 +203,7 @@ export function Calendar() {
   const [selected, setSelected] = useState<ActivityBlock | null>(null);
   const [form, setForm] = useState<ScheduleFormState | null>(null);
   const [saving, setSaving] = useState(false);
+  const [exporting, setExporting] = useState(false);
   const [deletingId, setDeletingId] = useState<string | null>(null);
   const [deleteError, setDeleteError] = useState("");
   const [notice, setNotice] = useState<{ kind: "success" | "error"; message: string } | null>(null);
@@ -351,6 +352,39 @@ export function Calendar() {
     }
   }
 
+  async function exportCalendar() {
+    setExporting(true);
+    setNotice(null);
+    try {
+      const response = await fetch("/api/schedule/export", {
+        cache: "no-store",
+        credentials: "same-origin",
+      });
+      if (!response.ok) throw new Error(await responseError(response));
+      if (!(response.headers.get("Content-Type") ?? "").toLowerCase().startsWith("text/calendar")) {
+        throw new Error("Server nije vratio ispravan ICS kalendar.");
+      }
+
+      const calendarFile = await response.blob();
+      const fileUrl = URL.createObjectURL(calendarFile);
+      const downloadLink = document.createElement("a");
+      downloadLink.href = fileUrl;
+      downloadLink.download = "evidencija-prisustva.ics";
+      document.body.append(downloadLink);
+      downloadLink.click();
+      downloadLink.remove();
+      window.setTimeout(() => URL.revokeObjectURL(fileUrl), 1000);
+      setNotice({ kind: "success", message: "ICS kalendar je preuzet." });
+    } catch (error) {
+      setNotice({
+        kind: "error",
+        message: error instanceof Error ? error.message : "Izvoz kalendara nije uspeo. Pokušajte ponovo.",
+      });
+    } finally {
+      setExporting(false);
+    }
+  }
+
   return (
     <main className="mx-auto max-w-[1440px] px-4 py-8 sm:px-6 lg:px-8">
       <header className="mb-7 flex flex-col gap-5 sm:flex-row sm:items-end sm:justify-between">
@@ -360,6 +394,12 @@ export function Calendar() {
           <p className="mt-2 text-slate-600">Pregled aktivnosti zaposlenih po danima i vremenu.</p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
+          {options.status === "ready" && (
+            <button type="button" onClick={() => void exportCalendar()} disabled={exporting}
+              className="rounded-lg border border-slate-300 bg-white px-4 py-2.5 text-sm font-semibold text-slate-800 shadow-sm hover:bg-slate-50 disabled:cursor-wait disabled:opacity-60">
+              {exporting ? "Izvoz u toku…" : "Izvezi kalendar"}
+            </button>
+          )}
           <nav aria-label="Navigacija kroz nedelje" className="flex items-center gap-2">
             <button type="button" onClick={() => week && setWeek(addDays(week, -7))} disabled={!week} aria-label="Prethodna nedelja" className="calendar-nav-button">←</button>
             <button type="button" onClick={() => week && setWeek(startOfWeek(new Date()))} disabled={!week} className="calendar-nav-button px-4">Danas</button>
